@@ -8,18 +8,17 @@ Bu proje, YMH219 Nesne Tabanlı Programlama dersi kapsamında C# ve Windows Form
 - System.Text.Json (JSON serileştirme)
 - System.IO (Dosya işlemleri)
 
-## Özellikler (Aşama 3)
+## Özellikler (Aşama 4)
 - `Not` sınıfı ile nesne tabanlı not modeli (`Baslik`, `Icerik`, `OlusturmaTarihi`, `DuzenlemeTarihi`).
 - `List<Not>` koleksiyonu kullanılarak notların bellekte yönetimi.
-- **Kalıcı JSON Depolama:** Notlar kullanıcının yerel uygulama veri klasöründe (`%LocalAppData%\NotepadApp\notlar.json`) JSON formatında saklanır.
-- **Otomatik Yükleme:** Uygulama açıldığında kayıtlı notlar otomatik olarak yüklenir; ilk çalıştırmada dosya yoksa temiz bir listeyle başlar.
-- **Otomatik Kaydetme:** Not ekleme, güncelleme ve silme işlemleri tamamlandıktan sonra dosya otomatik olarak güncellenir.
-- **Güvenli Hata Yönetimi:** Dosya okuma/yazma hataları ve bozuk JSON durumları `try-catch` blokları ile kontrol edilir; bozuk dosyaların üzerine yazılmaz ve orijinal içerik korunur.
-- **TXT Olarak Dışa Aktarma:** Seçili not, `SaveFileDialog` penceresi açılarak başlık, oluşturma tarihi, son düzenleme tarihi ve içeriğiyle birlikte UTF-8 formatında `.txt` dosyası olarak kaydedilebilir.
-- **Karakter ve Değişiklik Kontrolleri:** Dosya adındaki geçersiz karakterler otomatik temizlenir; kaydedilmemiş değişiklikler varken dışa aktarma yapılırsa kullanıcı uyarılır.
-- **Türkçe Karakter Desteği:** JSON ve metin dosyalarında Türkçe karakterler bozulmadan UTF-8 formatında korunur.
-- ListBox ile notlar arasında geçiş, seçim ve detay görüntüleme.
-- Dosya menüsü ve durum çubuğu bildirimleri.
+- **Canlı Not Arama ve Filtreleme:** Arama kutusuna yazıldıkça başlık ve içerik üzerinde büyük/küçük harf duyarsız, Türkçe karakter kurallarına (`I`, `İ`, `ı`, `i`) uygun filtreleme yapılır; arama kutusu temizlendiğinde tüm notlar tekrar listelenir.
+- **Kaydedilmemiş Değişiklik Koruması:** Yeni nota geçerken, listeden başka bir not seçerken, arama filtresi nedeniyle seçili not gizlenirken veya uygulama kapatılırken kaydedilmemiş değişiklik varsa kullanıcıya onay penceresi sunulur (Evet: Kaydet, Hayır: Yoksay, İptal: İşlemi durdur ve metni koru).
+- **Güvenli Dosya Yazımı (Atomic Write):** Notlar doğrudan asıl dosyanın üzerine değil, önce geçici bir `.tmp` dosyasına yazılır; yazma başarılı olduğunda asıl dosya güncellenir. Olası bir hata durumunda mevcut JSON dosyası korunur.
+- **Bozuk Dosya Koruması ve Otomatik Yedekleme:** JSON dosyası bozuk veya geçersiz olduğunda dosya ezilmez; kullanıcı onayıyla bozuk dosya zaman damgalı olarak yedeklenir. Kullanıcı onay vermezse dosyaya yazma engellenerek veri kaybı önlenir.
+- **Kalıcı JSON Depolama:** Notlar kullanıcının yerel uygulama veri klasöründe (`%LocalAppData%\NotepadApp\notlar.json`) girintili ve UTF-8 formatında saklanır.
+- **TXT Olarak Dışa Aktarma:** Seçili not, `SaveFileDialog` ile başlık, oluşturma tarihi, son düzenleme tarihi ve içerik bilgileriyle `.txt` dosyası olarak kaydedilebilir.
+- **Kısayol Tuşları:** `Ctrl+N` ile yeni not oluşturma ve `Ctrl+S` ile hızlı kaydetme desteği.
+- **Kullanıcı Deneyimi:** ListBox ile notlar arasında gezinme, minimum pencere boyutu sınırlaması (`700x480`) ve durum çubuğu bildirimleri.
 
 ## JSON Dosya Konumu
 Uygulamanın verileri kullanıcının yerel uygulama dizininde saklanır:

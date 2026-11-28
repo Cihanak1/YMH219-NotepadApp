@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO;
 using System.Text.Encodings.Web;
 using System.Text.Json;
@@ -6,14 +7,20 @@ namespace NotepadApp;
 
 public partial class Form1 : Form
 {
-    // Bellekteki notları saklayan liste
+    // Bellekteki notları saklayan ana liste
     private List<Not> notlar = new List<Not>();
 
-    // Şu an seçili olan not
+    // Şu an formda seçili veya düzenlenen not
     private Not? seciliNot = null;
 
-    // Liste yenilenirken seçim olayının form alanlarını ezmesini önleyen bayrak
+    // Liste yenilenirken veya arama yapılırken seçim olayının döngüye girmesini önleyen bayrak
     private bool listeGuncelleniyor = false;
+
+    // Bozuk dosya veya okuma hatası durumunda mevcut dosyayı korumak için yazma izni bayrağı
+    private bool dosyaYazilabilirMi = true;
+
+    // Arama kutusundaki bir önceki geçerli arama metni (İptal durumunda geri yüklemek için)
+    private string sonGecerliAramaMetni = "";
 
     // Notların saklanacağı dosya yolu (AppData/Local/NotepadApp/notlar.json)
     public string DosyaYolu { get; set; } = Path.Combine(
@@ -26,11 +33,17 @@ public partial class Form1 : Form
     {
         InitializeComponent();
 
+        // Kısayol tuşlarını form düzeyinde yakalamak için
+        KeyPreview = true;
+
         // Buton olaylarını bağla
         btnYeni.Click += btnYeni_Click;
         btnKaydet.Click += btnKaydet_Click;
         btnSil.Click += btnSil_Click;
         btnTxtAktar.Click += btnTxtAktar_Click;
+
+        // Arama ve liste olaylarını bağla
+        txtArama.TextChanged += txtArama_TextChanged;
         lstNotlar.SelectedIndexChanged += lstNotlar_SelectedIndexChanged;
 
         // Menü olaylarını bağla
@@ -43,9 +56,89 @@ public partial class Form1 : Form
         NotlariYukle();
     }
 
-    // Yeni not oluşturma butonuna tıklandığında
+    // Ctrl+N ve Ctrl+S kısayol tuşlarını yakalar
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+
+        if (e.Control && e.KeyCode == Keys.N)
+        {
+            btnYeni_Click(this, EventArgs.Empty);
+            e.SuppressKeyPress = true;
+        }
+        else if (e.Control && e.KeyCode == Keys.S)
+        {
+            btnKaydet_Click(this, EventArgs.Empty);
+            e.SuppressKeyPress = true;
+        }
+    }
+
+    // Form kapatılırken kaydedilmemiş değişiklik kontrolü yapar
+    protected override void OnFormClosing(FormClosingEventArgs e)
+    {
+        base.OnFormClosing(e);
+
+        if (!KaydedilmemisDegisiklikleriKontrolEt())
+        {
+            e.Cancel = true;
+        }
+    }
+
+    // Form alanlarında henüz kaydedilmemiş değişiklik olup olmadığını tespit eder
+    public bool KaydedilmemisDegisiklikVarMi()
+    {
+        if (seciliNot == null)
+        {
+            // Yeni not yazılırken başlık veya içerik girilmiş mi?
+            return !string.IsNullOrWhiteSpace(txtBaslik.Text) || !string.IsNullOrWhiteSpace(rtbIcerik.Text);
+        }
+        else
+        {
+            // Mevcut not düzenlenirken metinlerde değişiklik yapılmış mı?
+            return txtBaslik.Text.Trim() != (seciliNot.Baslik ?? "") || rtbIcerik.Text != (seciliNot.Icerik ?? "");
+        }
+    }
+
+    // Kaydedilmemiş değişiklik varsa kullanıcıya sorar: Evet (kaydet), Hayır (kaydetme), İptal (işlemi durdur)
+    public bool KaydedilmemisDegisiklikleriKontrolEt()
+    {
+        if (!KaydedilmemisDegisiklikVarMi())
+        {
+            return true;
+        }
+
+        DialogResult cevap = MessageBox.Show(
+            "Kaydedilmemiş değişiklikleriniz var. Değişiklikleri kaydetmek istiyor musunuz?",
+            "Kaydedilmemiş Değişiklik",
+            MessageBoxButtons.YesNoCancel,
+            MessageBoxIcon.Question
+        );
+
+        if (cevap == DialogResult.Yes)
+        {
+            // Değişiklikleri kaydetmeyi dene
+            return NotuKaydet();
+        }
+        else if (cevap == DialogResult.No)
+        {
+            // Değişiklikleri kaydetmeden devam et
+            return true;
+        }
+        else
+        {
+            // İptal: İşlemi durdur ve mevcut hali koru
+            return false;
+        }
+    }
+
+    // Yeni not butonuna basıldığında
     private void btnYeni_Click(object? sender, EventArgs e)
     {
+        if (!KaydedilmemisDegisiklikleriKontrolEt())
+        {
+            return;
+        }
+
         YeniNotAlanlariniTemizle();
         tsslDurum.Text = "Yeni not için hazır.";
     }
@@ -66,8 +159,14 @@ public partial class Form1 : Form
         txtBaslik.Focus();
     }
 
-    // Kaydet butonuna tıklandığında (Ekleme veya Güncelleme ve Otomatik Kayıt)
+    // Kaydet butonuna tıklandığında
     private void btnKaydet_Click(object? sender, EventArgs e)
+    {
+        NotuKaydet();
+    }
+
+    // Form alanlarındaki notu belleğe ve JSON dosyasına kaydeder
+    public bool NotuKaydet()
     {
         string baslik = txtBaslik.Text.Trim();
 
@@ -76,7 +175,7 @@ public partial class Form1 : Form
         {
             MessageBox.Show("Lütfen not için bir başlık girin.", "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             txtBaslik.Focus();
-            return;
+            return false;
         }
 
         string icerik = rtbIcerik.Text;
@@ -128,6 +227,7 @@ public partial class Form1 : Form
 
             TarihleriGoster(seciliNot!);
             NotListesiniYenile();
+            return true;
         }
         else
         {
@@ -144,27 +244,106 @@ public partial class Form1 : Form
             }
 
             tsslDurum.Text = "Değişiklik kaydedilemedi, metin korundu.";
+            return false;
         }
     }
 
-    // ListBox içeriğini günceller
+    // ListBox içeriğini arama kutusundaki filtreye göre günceller
     public void NotListesiniYenile()
     {
         listeGuncelleniyor = true;
 
         lstNotlar.Items.Clear();
+        string aramaMetni = txtArama.Text.Trim();
+        var compareInfo = CultureInfo.GetCultureInfo("tr-TR").CompareInfo;
+
         foreach (Not n in notlar)
         {
-            lstNotlar.Items.Add(n);
+            if (n == null) continue;
+
+            if (string.IsNullOrWhiteSpace(aramaMetni))
+            {
+                lstNotlar.Items.Add(n);
+            }
+            else
+            {
+                // Hem başlıkta hem içerikte Türkçe kültürüne uygun ve büyük/küçük harf duyarsız arama
+                bool baslikEslesiyor = compareInfo.IndexOf(n.Baslik ?? "", aramaMetni, CompareOptions.IgnoreCase) >= 0;
+                bool icerikEslesiyor = compareInfo.IndexOf(n.Icerik ?? "", aramaMetni, CompareOptions.IgnoreCase) >= 0;
+
+                if (baslikEslesiyor || icerikEslesiyor)
+                {
+                    lstNotlar.Items.Add(n);
+                }
+            }
         }
 
-        // Seçili notu listede de seçili tut
-        if (seciliNot != null)
+        // Seçili not listede mevcutsa seçili tut
+        if (seciliNot != null && lstNotlar.Items.Contains(seciliNot))
         {
             lstNotlar.SelectedItem = seciliNot;
         }
 
         listeGuncelleniyor = false;
+
+        // Durum çubuğunu güncelle
+        if (!string.IsNullOrWhiteSpace(aramaMetni))
+        {
+            tsslDurum.Text = $"Arama sonucu: {lstNotlar.Items.Count} not bulundu.";
+        }
+        else
+        {
+            tsslDurum.Text = $"Toplam {notlar.Count} not listeleniyor.";
+        }
+    }
+
+    // Arama kutusuna metin girildikçe veya silindikçe çalışır
+    private void txtArama_TextChanged(object? sender, EventArgs e)
+    {
+        if (listeGuncelleniyor) return;
+
+        string aramaMetni = txtArama.Text.Trim();
+        var compareInfo = CultureInfo.GetCultureInfo("tr-TR").CompareInfo;
+
+        // Eğer seçili not üzerinde kaydedilmemiş değişiklik varken not filtreyle görünmez olacaksa uyar
+        if (seciliNot != null && KaydedilmemisDegisiklikVarMi())
+        {
+            bool halaEslesiyor = string.IsNullOrWhiteSpace(aramaMetni) ||
+                                 compareInfo.IndexOf(seciliNot.Baslik ?? "", aramaMetni, CompareOptions.IgnoreCase) >= 0 ||
+                                 compareInfo.IndexOf(seciliNot.Icerik ?? "", aramaMetni, CompareOptions.IgnoreCase) >= 0;
+
+            if (!halaEslesiyor)
+            {
+                if (!KaydedilmemisDegisiklikleriKontrolEt())
+                {
+                    // İptal edildiyse arama kutusunu önceki metne geri döndür
+                    listeGuncelleniyor = true;
+                    txtArama.Text = sonGecerliAramaMetni;
+                    listeGuncelleniyor = false;
+                    return;
+                }
+            }
+        }
+        else if (seciliNot == null && KaydedilmemisDegisiklikVarMi())
+        {
+            // Yeni not alanında yazılmış kaydedilmemiş metin varken arama yapılıyorsa uyar
+            if (!KaydedilmemisDegisiklikleriKontrolEt())
+            {
+                listeGuncelleniyor = true;
+                txtArama.Text = sonGecerliAramaMetni;
+                listeGuncelleniyor = false;
+                return;
+            }
+        }
+
+        sonGecerliAramaMetni = txtArama.Text;
+        NotListesiniYenile();
+
+        // Filtreleme sonucu seçili not listeden kalktıysa alanları temizle ki görünmeyen nota yanlış işlem yapılmasın
+        if (seciliNot != null && !lstNotlar.Items.Contains(seciliNot))
+        {
+            YeniNotAlanlariniTemizle();
+        }
     }
 
     // Listeden bir not seçildiğinde
@@ -175,9 +354,22 @@ public partial class Form1 : Form
             return;
         }
 
-        if (lstNotlar.SelectedItem is Not secilen)
+        if (lstNotlar.SelectedItem is Not yeniSecilen)
         {
-            seciliNot = secilen;
+            // Farklı bir nota geçerken kaydedilmemiş değişiklik varsa sor
+            if (yeniSecilen != seciliNot && KaydedilmemisDegisiklikVarMi())
+            {
+                if (!KaydedilmemisDegisiklikleriKontrolEt())
+                {
+                    // İptal edildiyse eski notu listede tekrar seçili tut ve geçişi iptal et
+                    listeGuncelleniyor = true;
+                    lstNotlar.SelectedItem = seciliNot;
+                    listeGuncelleniyor = false;
+                    return;
+                }
+            }
+
+            seciliNot = yeniSecilen;
             txtBaslik.Text = seciliNot.Baslik;
             rtbIcerik.Text = seciliNot.Icerik;
             TarihleriGoster(seciliNot);
@@ -236,9 +428,18 @@ public partial class Form1 : Form
         }
     }
 
-    // Notları JSON dosyasına kaydeder
+    // Notları JSON dosyasına güvenli şekilde (geçici dosya üzerinden) kaydeder
     public bool NotlariKaydet()
     {
+        // Dosya koruma altındaysa yazmayı engelle
+        if (!dosyaYazilabilirMi)
+        {
+            MessageBox.Show("Dosya koruma altında olduğundan veya okuma hatası oluştuğundan değişiklikler dosyaya kaydedilemez.", "Yazma Engellendi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return false;
+        }
+
+        string geciciDosya = DosyaYolu + ".tmp";
+
         try
         {
             string? klasor = Path.GetDirectoryName(DosyaYolu);
@@ -247,7 +448,7 @@ public partial class Form1 : Form
                 Directory.CreateDirectory(klasor);
             }
 
-            // Türkçe karakterleri bozmayan ve okunaklı JSON ayarı
+            // Türkçe karakterleri koruyan ve girintili JSON ayarı
             var ayarlar = new JsonSerializerOptions
             {
                 WriteIndented = true,
@@ -255,11 +456,34 @@ public partial class Form1 : Form
             };
 
             string jsonMetin = JsonSerializer.Serialize(notlar, ayarlar);
-            File.WriteAllText(DosyaYolu, jsonMetin, System.Text.Encoding.UTF8);
+
+            // Önce geçici (.tmp) dosyaya yaz
+            File.WriteAllText(geciciDosya, jsonMetin, System.Text.Encoding.UTF8);
+
+            // Yazma başarılı olduysa asıl dosyayı güvenli biçimde güncelle
+            if (File.Exists(DosyaYolu))
+            {
+                File.Move(geciciDosya, DosyaYolu, overwrite: true);
+            }
+            else
+            {
+                File.Move(geciciDosya, DosyaYolu);
+            }
+
             return true;
         }
         catch (Exception ex)
         {
+            // Hata durumunda geçici dosyayı temizle
+            try
+            {
+                if (File.Exists(geciciDosya))
+                {
+                    File.Delete(geciciDosya);
+                }
+            }
+            catch { }
+
             MessageBox.Show("Notlar kaydedilirken bir hata oluştu:\n" + ex.Message, "Dosya Yazma Hatası", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return false;
         }
@@ -274,6 +498,7 @@ public partial class Form1 : Form
             if (!File.Exists(DosyaYolu))
             {
                 notlar = new List<Not>();
+                dosyaYazilabilirMi = true;
                 NotListesiniYenile();
                 return;
             }
@@ -284,13 +509,16 @@ public partial class Form1 : Form
             if (string.IsNullOrWhiteSpace(jsonMetin))
             {
                 notlar = new List<Not>();
+                dosyaYazilabilirMi = true;
                 NotListesiniYenile();
                 return;
             }
 
             var yuklenenler = JsonSerializer.Deserialize<List<Not>>(jsonMetin);
-            notlar = yuklenenler ?? new List<Not>();
+            // Null elemanları temizle
+            notlar = yuklenenler?.Where(n => n != null).ToList() ?? new List<Not>();
 
+            dosyaYazilabilirMi = true;
             NotListesiniYenile();
             tsslDurum.Text = $"{notlar.Count} not yüklendi.";
         }
@@ -298,7 +526,8 @@ public partial class Form1 : Form
         {
             // Bozuk JSON dosyası: Orijinal dosyayı silme veya üzerine yazma!
             DialogResult cevap = MessageBox.Show(
-                "Not dosyası bozuk veya geçersiz biçimde. Orijinal dosya korundu.\n\nBu oturum için boş liste ile başlamak istiyor musunuz?",
+                "Not dosyası bozuk veya geçersiz biçimde. Orijinal dosya korundu.\n\n" +
+                "Bozuk dosya yedeklenerek yeni bir boş liste ile başlamak istiyor musunuz?",
                 "Bozuk Dosya Uyarısı",
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Warning
@@ -306,20 +535,46 @@ public partial class Form1 : Form
 
             if (cevap == DialogResult.Yes)
             {
-                notlar = new List<Not>();
-                NotListesiniYenile();
-                tsslDurum.Text = "Bozuk dosya nedeniyle boş liste ile başlatıldı.";
+                try
+                {
+                    // Bozuk dosyayı farklı bir isimle yedekle
+                    string klasor = Path.GetDirectoryName(DosyaYolu) ?? "";
+                    string yedekDosya = Path.Combine(klasor, $"notlar_bozuk_yedek_{DateTime.Now:yyyyMMdd_HHmmss}.json");
+                    File.Copy(DosyaYolu, yedekDosya, true);
+
+                    // Yedekleme başarılı olduğu için yeni temiz dosya yazılabilir
+                    notlar = new List<Not>();
+                    dosyaYazilabilirMi = true;
+                    NotListesiniYenile();
+                    tsslDurum.Text = "Bozuk dosya yedeklendi, boş liste ile başlatıldı.";
+                }
+                catch (Exception ex)
+                {
+                    // Yedekleme başarısız olursa orijinal dosyanın üzerine yazılmasını engelle!
+                    dosyaYazilabilirMi = false;
+                    notlar = new List<Not>();
+                    NotListesiniYenile();
+                    MessageBox.Show("Bozuk dosya yedeklenemediği için dosya korumaya alındı ve üzerine yazma engellendi:\n" + ex.Message, "Yedekleme Hatası", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    tsslDurum.Text = "Bozuk dosya koruma altında.";
+                }
             }
             else
             {
-                tsslDurum.Text = "Not dosyası okunamadı.";
+                // Kullanıcı Hayır dedi: Dosya değiştirilmeyecek, yazma engellendi
+                dosyaYazilabilirMi = false;
+                notlar = new List<Not>();
+                NotListesiniYenile();
+                tsslDurum.Text = "Bozuk dosya korundu, değişiklik kaydı engellendi.";
             }
         }
         catch (Exception ex)
         {
-            MessageBox.Show("Notlar yüklenirken bir hata oluştu:\n" + ex.Message, "Dosya Okuma Hatası", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            // Dosya okuma veya erişim hatası: Dosyanın üzerine yazmayı engelle
+            dosyaYazilabilirMi = false;
             notlar = new List<Not>();
             NotListesiniYenile();
+            MessageBox.Show("Notlar yüklenirken bir hata oluştu. Orijinal dosyayı korumak için yazma işlemleri durduruldu:\n" + ex.Message, "Dosya Hatası", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            tsslDurum.Text = "Dosya okunamadı, koruma aktif.";
         }
     }
 

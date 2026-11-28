@@ -106,14 +106,16 @@ partial class Form1
         // tsmiYeni
         // 
         tsmiYeni.Name = "tsmiYeni";
-        tsmiYeni.Size = new Size(160, 22);
+        tsmiYeni.ShortcutKeys = Keys.Control | Keys.N;
+        tsmiYeni.Size = new Size(180, 22);
         tsmiYeni.Text = "&Yeni Not";
 
         // 
         // tsmiKaydet
         // 
         tsmiKaydet.Name = "tsmiKaydet";
-        tsmiKaydet.Size = new Size(160, 22);
+        tsmiKaydet.ShortcutKeys = Keys.Control | Keys.S;
+        tsmiKaydet.Size = new Size(180, 22);
         tsmiKaydet.Text = "&Kaydet";
 
         // 

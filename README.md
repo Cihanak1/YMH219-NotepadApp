@@ -51,5 +51,5 @@ dotnet run --project NotepadApp/NotepadApp.csproj
 
 ## Öğrenci Bilgileri
 - **Ad Soyad:** Cihan Akalın
-- **Öğrenci Numarası:** [Doğrulama Bekleniyor]
+- **Öğrenci Numarası:** 250541107
 - **Ders:** YMH219 Nesne Tabanlı Programlama

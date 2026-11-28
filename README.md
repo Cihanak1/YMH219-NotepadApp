@@ -1,28 +1,55 @@
-# Not Defteri Uygulaması (NotepadApp)
+# Not Defteri Uygulaması
 
-Bu proje, YMH219 Nesne Tabanlı Programlama dersi kapsamında C# ve Windows Forms (.NET 8) kullanılarak geliştirilen bir not defteri uygulamasıdır.
+## Projenin Amacı
+Bu proje, YMH219 Nesne Tabanlı Programlama dersi kapsamında C# ve Windows Forms kullanılarak geliştirilmiş bir masaüstü not defteri uygulamasıdır. Uygulama; nesne tabanlı programlama prensiplerini, koleksiyon yönetimini, System.Text.Json ile dosya serileştirmeyi ve hata yönetimini uygulamalı olarak pekiştirmek amacıyla hazırlanmıştır.
 
 ## Kullanılan Teknolojiler
 - C#
-- Windows Forms (.NET 8)
-- System.Text.Json (JSON serileştirme)
-- System.IO (Dosya işlemleri)
+- .NET 8
+- Windows Forms
+- System.IO
+- System.Text.Json
 
-## Özellikler (Aşama 4)
-- `Not` sınıfı ile nesne tabanlı not modeli (`Baslik`, `Icerik`, `OlusturmaTarihi`, `DuzenlemeTarihi`).
-- `List<Not>` koleksiyonu kullanılarak notların bellekte yönetimi.
-- **Canlı Not Arama ve Filtreleme:** Arama kutusuna yazıldıkça başlık ve içerik üzerinde büyük/küçük harf duyarsız, Türkçe karakter kurallarına (`I`, `İ`, `ı`, `i`) uygun filtreleme yapılır; arama kutusu temizlendiğinde tüm notlar tekrar listelenir.
-- **Kaydedilmemiş Değişiklik Koruması:** Yeni nota geçerken, listeden başka bir not seçerken, arama filtresi nedeniyle seçili not gizlenirken veya uygulama kapatılırken kaydedilmemiş değişiklik varsa kullanıcıya onay penceresi sunulur (Evet: Kaydet, Hayır: Yoksay, İptal: İşlemi durdur ve metni koru).
-- **Güvenli Dosya Yazımı (Atomic Write):** Notlar doğrudan asıl dosyanın üzerine değil, önce geçici bir `.tmp` dosyasına yazılır; yazma başarılı olduğunda asıl dosya güncellenir. Olası bir hata durumunda mevcut JSON dosyası korunur.
-- **Bozuk Dosya Koruması ve Otomatik Yedekleme:** JSON dosyası bozuk veya geçersiz olduğunda dosya ezilmez; kullanıcı onayıyla bozuk dosya zaman damgalı olarak yedeklenir. Kullanıcı onay vermezse dosyaya yazma engellenerek veri kaybı önlenir.
-- **Kalıcı JSON Depolama:** Notlar kullanıcının yerel uygulama veri klasöründe (`%LocalAppData%\NotepadApp\notlar.json`) girintili ve UTF-8 formatında saklanır.
-- **TXT Olarak Dışa Aktarma:** Seçili not, `SaveFileDialog` ile başlık, oluşturma tarihi, son düzenleme tarihi ve içerik bilgileriyle `.txt` dosyası olarak kaydedilebilir.
-- **Kısayol Tuşları:** `Ctrl+N` ile yeni not oluşturma ve `Ctrl+S` ile hızlı kaydetme desteği.
-- **Kullanıcı Deneyimi:** ListBox ile notlar arasında gezinme, minimum pencere boyutu sınırlaması (`700x480`) ve durum çubuğu bildirimleri.
+Projede harici hiçbir üçüncü parti NuGet paketi veya veritabanı kütüphanesi kullanılmamıştır.
 
-## JSON Dosya Konumu
-Uygulamanın verileri kullanıcının yerel uygulama dizininde saklanır:
-`%LocalAppData%\NotepadApp\notlar.json`
+## Uygulamanın Özellikleri
+- **Not Yönetimi:** Başlık ve içerikten oluşan yeni notlar oluşturma, düzenleme ve onaylı silme.
+- **Kalıcı JSON Kayıt:** Notlar yerel diskte `%LocalAppData%\NotepadApp\notlar.json` dosyasında okunabilir, girintili ve UTF-8 formatında saklanır.
+- **Güvenli Dosya Yazma:** Kaydetme işlemi doğrudan ana dosya yerine önce geçici `.tmp` dosyasına yazılır, başarıyla tamamlandığında asıl dosya güncellenir.
+- **Bozuk Dosya Koruması:** JSON dosyası bozulduğunda veya geçersiz olduğunda dosyanın üzerine yazılmaz; kullanıcı onayıyla zaman damgalı olarak yedeklenir.
+- **Canlı Arama ve Filtreleme:** Arama kutusuna yazıldıkça başlık ve içerik üzerinde büyük/küçük harf duyarsız ve Türkçe karakter (`I`, `İ`, `ı`, `i`) kurallarına uygun anlık arama yapılır.
+- **Kaydedilmemiş Değişiklik Uyarısı:** Yeni nota geçerken, listeden başka not seçerken, arama filtresi uygularken veya uygulama kapatılırken kaydedilmemiş metinler için kullanıcıya kaydetme onayı sorulur.
+- **TXT Dışa Aktarma:** Seçili not, dosya adı karakterleri temizlenerek başlık, oluşturma tarihi, son düzenleme tarihi ve içeriğiyle birlikte `.txt` dosyası olarak kaydedilebilir.
+- **Kısayol Tuşları:** Yeni not için `Ctrl+N` ve hızlı kaydetme için `Ctrl+S` kısayolları.
+- **Arayüz:** Minimum pencere boyutu sınırlaması (`700x480`), tarih etiketleri ve bilgilendirici durum çubuğu.
 
-## Çalıştırma
-Projeyi Visual Studio ile açıp `F5` tuşuna basarak veya terminalde `dotnet run` komutuyla çalıştırabilirsiniz.
+## Kurulum ve Çalıştırma
+
+Projeyi çalıştırmak için bilgisayarınızda .NET 8 SDK yüklü olmalıdır.
+
+### Visual Studio ile Çalıştırma:
+1. `NotepadApp.sln` çözüm dosyasını Visual Studio ile açın.
+2. Üst menüden `Başlat` butonuna basın veya klavyeden `F5` tuşuna basın.
+
+### Terminal ile Çalıştırma:
+Proje kök dizininde aşağıdaki komutu çalıştırabilirsiniz:
+
+```bash
+dotnet run --project NotepadApp/NotepadApp.csproj
+```
+
+## Ekran Görüntüleri
+
+![Ana Uygulama Ekranı](screenshots/ekran1.png)
+
+![Arama ve Filtreleme](screenshots/ekran2.png)
+
+## Bilinen Sınırlamalar ve Geliştirme Notları
+- Uygulama Windows Forms teknolojisi ile geliştirildiği için yalnızca Windows işletim sistemlerinde çalışmaktadır.
+- Notlar yerel bilgisayardaki JSON dosyasında saklanmaktadır; bulut veya cihazlar arası senkronizasyon özelliği bulunmamaktadır.
+- Basit ve anlaşılır bir ders projesi olarak tasarlandığı için zengin metin biçimlendirmesi (kalın, italik vb.) veya etiketleme sistemi içermemektedir.
+
+## Öğrenci Bilgileri
+- **Ad Soyad:** Cihan Akalın
+- **Öğrenci Numarası:** [Doğrulama Bekleniyor]
+- **Ders:** YMH219 Nesne Tabanlı Programlama

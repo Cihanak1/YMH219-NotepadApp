@@ -10,9 +10,17 @@
 *.suo
 *.sln.docstates
 
-## Uygulama verisi
+## Uygulama verisi ve geçici dosyalar
 notlar.json
 */notlar.json
+notlar.json.tmp
+*/notlar.json.tmp
+*.tmp
+*bozuk_yedek*.json
+*/notlar_bozuk_yedek_*.json
+
+## Takip dışı proje yönetim dosyaları
+PROJECT_STATE.md
 
 ## Windows
 Thumbs.db

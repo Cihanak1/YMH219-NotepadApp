@@ -50,6 +50,6 @@ dotnet run --project NotepadApp/NotepadApp.csproj
 - Basit ve anlaşılır bir ders projesi olarak tasarlandığı için zengin metin biçimlendirmesi (kalın, italik vb.) veya etiketleme sistemi içermemektedir.
 
 ## Öğrenci Bilgileri
-- **Ad Soyad:** Cihan AKALIN
+- **Ad Soyad:** Cihan Akalın
 - **Öğrenci Numarası:** 250541107
 - **Ders:** YMH219 Nesne Tabanlı Programlama

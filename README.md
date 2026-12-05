@@ -27,11 +27,11 @@ Projede harici hiçbir üçüncü parti NuGet paketi veya veritabanı kütüphan
 
 Projeyi çalıştırmak için bilgisayarınızda .NET 8 SDK yüklü olmalıdır.
 
-### Visual Studio ile Çalıştırma:
+## Visual Studio ile Çalıştırma:
 1. `NotepadApp.sln` çözüm dosyasını Visual Studio ile açın.
 2. Üst menüden `Başlat` butonuna basın veya klavyeden `F5` tuşuna basın.
 
-### Terminal ile Çalıştırma:
+## Terminal ile Çalıştırma:
 Proje kök dizininde aşağıdaki komutu çalıştırabilirsiniz:
 
 ```bash
